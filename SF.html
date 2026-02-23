@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Microbiome AI Dashboard</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0b0f14;
+    color:white;
+}
+header{
+    background:#121821;
+    padding:20px;
+    text-align:center;
+    font-size:28px;
+    font-weight:bold;
+    border-bottom:2px solid #00d4ff;
+}
+.container{
+    max-width:1000px;
+    margin:auto;
+    padding:20px;
+}
+.panel{
+    background:#1a222d;
+    padding:20px;
+    border-radius:12px;
+    margin-top:20px;
+    box-shadow:0 0 12px rgba(0,212,255,0.2);
+}
+button{
+    background:#00d4ff;
+    border:none;
+    padding:12px 24px;
+    font-size:16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+button:hover{
+    background:#00b8dd;
+}
+.status{
+    margin-top:15px;
+    font-size:18px;
+    color:#00ff9d;
+}
+.accuracy{
+    margin-top:10px;
+    font-size:20px;
+    font-weight:bold;
+}
+.bar{
+    margin:12px 0;
+}
+.label{
+    margin-bottom:4px;
+}
+.bar-fill{
+    height:20px;
+    border-radius:6px;
+    background:linear-gradient(90deg,#00d4ff,#00ff9d);
+    width:0%;
+    transition:width 1s ease;
+}
+.winner{
+    color:#00ff9d;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>🧪 AI Microbiome Classification Dashboard</header>
+
+<div class="container">
+
+<div class="panel">
+    <h2>Run AI Test</h2>
+    <p>Select a microscope image and let your REAL AI classify it.</p>
+
+    <button onclick="runTest()">Run Test</button>
+
+    <div class="status" id="status">Waiting for test...</div>
+
+    <div class="accuracy" id="accuracyText">
+        Model Accuracy: {{ accuracy }}%
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Confidence Scores</h2>
+
+    <div class="bar">
+        <div class="label" id="DIRT_label">
+            DIRT — <span id="DIRT_text">0%</span>
+        </div>
+        <div class="bar-fill" id="DIRT"></div>
+    </div>
+
+    <div class="bar">
+        <div class="label" id="GRASS_label">
+            GRASS — <span id="GRASS_text">0%</span>
+        </div>
+        <div class="bar-fill" id="GRASS"></div>
+    </div>
+
+    <div class="bar">
+        <div class="label" id="LEAF_label">
+            LEAF — <span id="LEAF_text">0%</span>
+        </div>
+        <div class="bar-fill" id="LEAF"></div>
+    </div>
+
+    <div class="bar">
+        <div class="label" id="MIX_label">
+            MIX — <span id="MIX_text">0%</span>
+        </div>
+        <div class="bar-fill" id="MIX"></div>
+    </div>
+
+</div>
+
+</div>
+
+<script>
+// ---------- COLOR ACCURACY ----------
+window.onload = function(){
+    const acc = parseFloat("{{ accuracy }}");
+    const accText = document.getElementById("accuracyText");
+
+    if(acc >= 80){
+        accText.style.color = "#00ff9d"; // green
+    } else if(acc >= 60){
+        accText.style.color = "#ffd966"; // yellow
+    } else {
+        accText.style.color = "#ff6666"; // red
+    }
+};
+
+// ---------- RUN TEST ----------
+async function runTest(){
+
+    const status = document.getElementById("status");
+    status.textContent = "AI analyzing sample...";
+
+    const classes = ["DIRT","GRASS","LEAF","MIX"];
+
+    classes.forEach(c=>{
+        document.getElementById(c+"_label").classList.remove("winner");
+    });
+
+    let input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+
+    input.onchange = async () => {
+
+        let formData = new FormData();
+        formData.append("image", input.files[0]);
+
+        const response = await fetch("/predict",{
+            method:"POST",
+            body:formData
+        });
+
+        const data = await response.json();
+
+        classes.forEach((c,i)=>{
+
+            let percent = (data.probs[i]*100).toFixed(1);
+
+            document.getElementById(c).style.width =
+                percent + "%";
+
+            document.getElementById(c+"_text").textContent =
+                percent + "%";
+        });
+
+        document.getElementById(data.prediction+"_label")
+            .classList.add("winner");
+
+        status.textContent =
+            "Guess: " + data.prediction + " ✅";
+    };
+
+    input.click();
+}
+</script>
+
+</body>
+</html>
